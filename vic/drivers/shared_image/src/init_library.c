@@ -27,6 +27,8 @@ initialize_soil_con(soil_con_struct *soil_con)
 
     soil_con->gw_head_offset_m = 0.;
     soil_con->gw_head_offset_valid = false;
+    soil_con->gw_upward_limit_mm_day = 0.;
+    soil_con->gw_upward_limit_valid = false;
 
     soil_con->time_zone_lng = 0.;
 

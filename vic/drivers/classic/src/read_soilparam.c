@@ -47,6 +47,8 @@ read_soilparam(FILE            *soilparam,
 
     temp->gw_head_offset_m = 0.0;
     temp->gw_head_offset_valid = false;
+    temp->gw_upward_limit_mm_day = 0.0;
+    temp->gw_upward_limit_valid = false;
 
     /** Read plain ASCII soil parameter file **/
     if ((fscanf(soilparam, "%d", &flag)) != EOF) {

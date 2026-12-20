@@ -93,6 +93,7 @@ runoff(cell_data_struct  *cell,
     double                     gw_reference_depth_m = 0.0;
     double                     gw_external_head_m = 0.0;
     double                     gw_exchange_length_m = 0.0;
+    double                     gw_upward_limit_mm_step = HUGE_VAL;
     bool                       gw_saturated_return = false;
     const char                *gw_return_env;
     bool                       gw_exchange_bounds = false;
@@ -163,6 +164,17 @@ runoff(cell_data_struct  *cell,
                 log_err("VIC_GW_EXCHANGE_BOUNDS must be 'off' or 'physical'.");
             }
             gw_exchange_bounds = true;
+        }
+
+        /* Per-cell bound on groundwater supply, set by the coupler. */
+        if (soil_con->gw_upward_limit_valid) {
+            if (!isfinite(soil_con->gw_upward_limit_mm_day) ||
+                soil_con->gw_upward_limit_mm_day < 0.0) {
+                log_err("Groundwater upward limit must be finite and "
+                        "nonnegative.");
+            }
+            gw_upward_limit_mm_step = soil_con->gw_upward_limit_mm_day /
+                                      global_param.runoff_steps_per_day;
         }
 
         if (gw_test_gap_m <= 0.0) {
@@ -510,6 +522,11 @@ runoff(cell_data_struct  *cell,
                         gw_external_head_m, gw_exchange_length_m,
                         soil_con->Ksat[lindex] * gw_test_ka_scale,
                         global_param.runoff_steps_per_day);
+                }
+
+                /* Groundwater cannot supply more than its allowed storage. */
+                if (dt_gw_exchange < -gw_upward_limit_mm_step) {
+                    dt_gw_exchange = -gw_upward_limit_mm_step;
                 }
 
                 /* Positive exchange removes water from the VIC soil column. */

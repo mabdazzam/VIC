@@ -605,6 +605,14 @@ typedef struct {
     double gw_head_offset_m;
     bool   gw_head_offset_valid;
 
+    /*
+     * Optional bound on groundwater supplied to the soil column (mm/day).
+     * A coupler sets it from the drainable storage of the groundwater cells
+     * under this VIC cell. gw_upward_limit_valid is false when no bound applies.
+     */
+    double gw_upward_limit_mm_day;
+    bool   gw_upward_limit_valid;
+
     double cell_area;                 /**< Area of grid cell (m^2) */
     double time_zone_lng;             /**< central meridian of the time zone */
     unsigned int gridcel;             /**< grid cell number */
