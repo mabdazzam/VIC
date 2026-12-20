@@ -93,6 +93,8 @@ runoff(cell_data_struct  *cell,
     double                     gw_reference_depth_m = 0.0;
     double                     gw_external_head_m = 0.0;
     double                     gw_exchange_length_m = 0.0;
+    bool                       gw_exchange_bounds = false;
+    const char                *gw_bounds_env;
     double                     rel_moist;
     double                     evap[MAX_LAYERS][MAX_FROST_AREAS];
     double                     sum_liq;
@@ -130,6 +132,21 @@ runoff(cell_data_struct  *cell,
             get_environment_double("VIC_GW_TEST_KA_SCALE", 1.0);
         gw_max_drain_fraction =
             get_environment_double("VIC_GW_MAX_DRAIN_FRACTION", 0.01);
+
+        /*
+         * Optional unsaturated-flow bounds on the head-based exchange:
+         * VIC_GW_EXCHANGE_BOUNDS=physical caps upward flux at the steady
+         * capillary rise from the water table and downward flux at
+         * unit-gradient drainage. Unset or "off" keeps the unbounded law.
+         */
+        gw_bounds_env = getenv("VIC_GW_EXCHANGE_BOUNDS");
+        if (gw_bounds_env != NULL && gw_bounds_env[0] != '\0' &&
+            strcmp(gw_bounds_env, "off") != 0) {
+            if (strcmp(gw_bounds_env, "physical") != 0) {
+                log_err("VIC_GW_EXCHANGE_BOUNDS must be 'off' or 'physical'.");
+            }
+            gw_exchange_bounds = true;
+        }
 
         if (gw_test_gap_m <= 0.0) {
             log_err("VIC_GW_TEST_GAP_M must be greater than zero.");
@@ -451,6 +468,13 @@ runoff(cell_data_struct  *cell,
                             soil_con->Ksat[lindex] * gw_test_ka_scale,
                             gw_max_drain_fraction,
                             global_param.runoff_steps_per_day);
+                    if (gw_exchange_bounds) {
+                        dt_gw_exchange = bound_groundwater_exchange_head(
+                            soil_con, lindex, liq[lindex],
+                            gw_reference_depth_m, gw_external_head_m,
+                            global_param.runoff_steps_per_day,
+                            dt_gw_exchange);
+                    }
                 }
                 else {
                     dt_gw_exchange =
