@@ -110,6 +110,10 @@ double calc_groundwater_exchange_head(const soil_con_struct *, size_t,
 double bound_groundwater_exchange_head(const soil_con_struct *, size_t,
                                        double, double, double, size_t,
                                        double);
+double calc_groundwater_saturated_return(const soil_con_struct *, size_t,
+                                         const double *, const double *,
+                                         double, double, double, double,
+                                         size_t);
 void compute_runoff_and_asat(soil_con_struct *, double *, double, double *,
                              double *);
 double calc_Q12(double, double, double, double, double);

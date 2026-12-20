@@ -93,6 +93,8 @@ runoff(cell_data_struct  *cell,
     double                     gw_reference_depth_m = 0.0;
     double                     gw_external_head_m = 0.0;
     double                     gw_exchange_length_m = 0.0;
+    bool                       gw_saturated_return = false;
+    const char                *gw_return_env;
     bool                       gw_exchange_bounds = false;
     const char                *gw_bounds_env;
     double                     rel_moist;
@@ -132,6 +134,21 @@ runoff(cell_data_struct  *cell,
             get_environment_double("VIC_GW_TEST_KA_SCALE", 1.0);
         gw_max_drain_fraction =
             get_environment_double("VIC_GW_MAX_DRAIN_FRACTION", 0.01);
+
+        /*
+         * Optional rule for a full soil column: VIC_GW_SATURATED_RETURN=surface
+         * passes upward water beyond the available pore space only when
+         * groundwater head is above land surface. Unset or "off" keeps the
+         * original behaviour, which moves excess water up and out as runoff.
+         */
+        gw_return_env = getenv("VIC_GW_SATURATED_RETURN");
+        if (gw_return_env != NULL && gw_return_env[0] != '\0' &&
+            strcmp(gw_return_env, "off") != 0) {
+            if (strcmp(gw_return_env, "surface") != 0) {
+                log_err("VIC_GW_SATURATED_RETURN must be 'off' or 'surface'.");
+            }
+            gw_saturated_return = true;
+        }
 
         /*
          * Optional unsaturated-flow bounds on the head-based exchange:
@@ -484,6 +501,15 @@ runoff(cell_data_struct  *cell,
                             soil_con->Ksat[lindex] * gw_test_ka_scale,
                             gw_max_drain_fraction,
                             global_param.runoff_steps_per_day);
+                }
+
+                if (gw_saturated_return && gw_head_formulation &&
+                    dt_gw_exchange < 0.) {
+                    dt_gw_exchange = -calc_groundwater_saturated_return(
+                        soil_con, options.Nlayer, liq, ice, -dt_gw_exchange,
+                        gw_external_head_m, gw_exchange_length_m,
+                        soil_con->Ksat[lindex] * gw_test_ka_scale,
+                        global_param.runoff_steps_per_day);
                 }
 
                 /* Positive exchange removes water from the VIC soil column. */

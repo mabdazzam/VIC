@@ -293,3 +293,70 @@ bound_groundwater_exchange_head(const soil_con_struct *soil_con,
 
     return exchange_mm;
 }
+
+/******************************************************************************
+ * @brief Limit groundwater supply to a soil column that is full.
+ *
+ * requested_mm is the upward amount from calc_groundwater_exchange_head
+ * (positive, mm per runoff substep). Water first fills the pore space still
+ * available in all soil layers, at the requested rate. Ice counts against
+ * pore space. After the column is full, the top of the column is treated as
+ * an unponded surface at atmospheric pressure: more water leaves the soil
+ * only when the groundwater head is above land surface, through the
+ * interface resistance and the saturated layer resistances in series:
+ *
+ *     R = exchange_length / K_interface + sum(depth_i / Ksat_i)
+ *     seepage = head_above_land / (R * steps_per_day)
+ *
+ * Only the part of the substep left after filling transmits seepage, and the
+ * requested amount still bounds the total. With the water table at or below
+ * land surface and the column full, the accepted amount is the pore space
+ * that was available. Depths are in metres, conductivities in mm/day and
+ * amounts in mm. Returns the accepted upward amount (mm, nonnegative).
+ *****************************************************************************/
+double
+calc_groundwater_saturated_return(const soil_con_struct *soil_con,
+                                  size_t                 nlayers,
+                                  const double          *liquid_mm,
+                                  const double          *ice_mm,
+                                  double                 requested_mm,
+                                  double                 head_above_land_m,
+                                  double                 exchange_length_m,
+                                  double                 interface_ksat_mm_day,
+                                  size_t                 runoff_steps_per_day)
+{
+    double deficit_mm = 0.0;
+    double resistance;
+    double seepage_mm;
+    size_t k;
+
+    if (soil_con == NULL || liquid_mm == NULL || ice_mm == NULL ||
+        nlayers == 0 || nlayers > MAX_LAYERS || runoff_steps_per_day == 0 ||
+        !isfinite(requested_mm) || requested_mm < 0.0 ||
+        !isfinite(head_above_land_m) || !isfinite(exchange_length_m) ||
+        exchange_length_m <= 0.0 || !isfinite(interface_ksat_mm_day)) {
+        log_err("Invalid saturated-return inputs.");
+    }
+
+    for (k = 0; k < nlayers; ++k) {
+        deficit_mm += soil_con->max_moist[k] - liquid_mm[k] - ice_mm[k];
+    }
+    deficit_mm = fmax(0.0, deficit_mm);
+    if (requested_mm <= deficit_mm) {
+        return requested_mm;
+    }
+    if (head_above_land_m <= 0.0 || interface_ksat_mm_day <= 0.0) {
+        return deficit_mm;
+    }
+
+    resistance = exchange_length_m / interface_ksat_mm_day;
+    for (k = 0; k < nlayers; ++k) {
+        if (soil_con->Ksat[k] <= 0.0) {
+            return deficit_mm;
+        }
+        resistance += soil_con->depth[k] / soil_con->Ksat[k];
+    }
+    seepage_mm = head_above_land_m / (resistance * runoff_steps_per_day);
+    return deficit_mm +
+           (1.0 - deficit_mm / requested_mm) * fmin(seepage_mm, requested_mm);
+}
