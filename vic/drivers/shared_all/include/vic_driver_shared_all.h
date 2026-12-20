@@ -641,7 +641,6 @@ bool leap_year(unsigned short int year, unsigned short int calendar);
 all_vars_struct make_all_vars(size_t nveg);
 cell_data_struct **make_cell_data(size_t veg_type_num);
 dmy_struct *make_dmy(global_param_struct *global);
-size_t read_groundwater_head_file(const char *, soil_con_struct *, size_t);
 energy_bal_struct **make_energy_bal(size_t nveg);
 void make_lastday(unsigned short int calendar, unsigned short int year,
                   unsigned short int lastday[]);

@@ -599,8 +599,8 @@ typedef struct {
      * fixed VIC soil-base interface, using the same convention as
      * VIC_GW_HEAD_OFFSET_M.
      *
-     * gw_head_offset_valid is true when a spatial coupling value
-     * has been supplied for this VIC grid cell.
+     * gw_head_offset_valid is true when a coupler has supplied
+     * the head for this VIC grid cell.
      */
     double gw_head_offset_m;
     bool   gw_head_offset_valid;

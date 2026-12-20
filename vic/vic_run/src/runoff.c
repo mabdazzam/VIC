@@ -212,12 +212,12 @@ runoff(cell_data_struct  *cell,
 
             if (soil_con->gw_head_offset_valid) {
                 if (gw_head_env != NULL) {
-                    log_err("Do not specify both VIC_GW_HEAD_FILE and "
-                            "VIC_GW_HEAD_OFFSET_M.");
+                    log_err("Do not set VIC_GW_HEAD_OFFSET_M when a "
+                            "coupler supplies groundwater heads.");
                 }
                 if (gw_length_env == NULL) {
                     log_err("VIC_GW_EXCHANGE_LENGTH_M is required with "
-                            "VIC_GW_HEAD_FILE.");
+                            "coupler-supplied heads.");
                 }
                 gw_external_head_m =
                     -soil_column_depth_m + soil_con->gw_head_offset_m;

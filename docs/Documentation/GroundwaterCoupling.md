@@ -20,33 +20,21 @@ the run; a valid zero conductivity or equilibrium gradient still gives zero flow
 
 In `scheidegger` mode, VIC places the groundwater table `VIC_GW_TEST_GAP_M`
 below the soil base and computes exchange from the bottom-layer pressure head.
-In `head` mode, an external head requires `VIC_GW_EXCHANGE_LENGTH_M` and
-exactly one of `VIC_GW_HEAD_FILE` or `VIC_GW_HEAD_OFFSET_M`. Both spatial and
-scalar offsets are relative to the fixed soil base. `VIC_GW_REFERENCE_DEPTH`
+In `head` mode, an external head requires `VIC_GW_EXCHANGE_LENGTH_M` and a
+head offset relative to the fixed soil base. A coupler sets the offset of each
+cell in `soil_con.gw_head_offset_m`; without a coupler, `VIC_GW_HEAD_OFFSET_M`
+gives one offset for all cells. The two must not be used together.
+`VIC_GW_REFERENCE_DEPTH`
 selects the soil hydraulic reference (`base`, the default, or bottom-layer
 `node`); it does not change the external head's datum.
 
-For historical head/depth equivalence tests, if no spatial head is loaded and
+For historical head/depth equivalence tests, if no coupler head is set and
 both scalar head and exchange length are absent, head mode uses the same
 groundwater depth as `scheidegger` mode. The exchange length is then the
 distance from the selected soil reference to that groundwater table. Supplying
 only the scalar head or only the length is an error. The VIC-MF6 framework
-always supplies a spatial head file and an explicit exchange length.
-
-`VIC_GW_HEAD_FILE` is a headerless text file containing one record per active
-cell:
-
-```text
-latitude longitude head_offset_m
-```
-
-Blank lines, lines beginning with `#`, and trailing inline comments are
-allowed. The image driver matches records by the model cell coordinates,
-ignores records outside the local MPI domain, rejects duplicates and invalid
-numbers, and requires every local active cell to have a matching record. A
-spatial file and scalar head offset must not be supplied together. Spatial
-head loading is supported by the image driver; the classic driver can use
-the scalar head or the historical fallback.
+sets each cell's head through the CESM driver at every coupling window and
+supplies an explicit exchange length.
 
 The following optional controls are validated when coupling is enabled:
 
@@ -80,10 +68,9 @@ path:
 PYTHONPATH="$PWD/vic/drivers/python" \
   python3 -m pytest -q \
   tests/unit/vic_run/test_runoff.py \
-  tests/unit/shared/test_read_groundwater_head_file.py \
   tests/unit/shared/test_make_dmy.py
 ```
 
 The coupled Stehekin acceptance workflow is maintained in the VIC-MF6
-repository. It supplies a spatial head file, checks both flow directions,
+repository. It passes heads through the CESM driver, checks both flow directions,
 and verifies the VIC and MODFLOW water budgets.
